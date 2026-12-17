@@ -6,6 +6,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -106,6 +107,16 @@ class OctaneServiceProvider extends ServiceProvider
     }
 
     /**
+     * Determine if the application was started by one of Octane's server commands.
+     *
+     * @return bool
+     */
+    protected function runningUnderOctane()
+    {
+        return in_array(Env::get('LARAVEL_OCTANE', false), [true, 1, '1'], true);
+    }
+
+    /**
      * Bootstrap Octane's services.
      *
      * @return void
@@ -117,8 +128,10 @@ class OctaneServiceProvider extends ServiceProvider
         foreach ($this->app['config']->get('octane.listeners', []) as $event => $listeners) {
             foreach (array_filter(array_unique($listeners)) as $listener) {
                 // Octane's own listeners hold no state, so one instance can be called
-                // directly instead of being resolved from the container per dispatch.
-                if (is_string($listener) && str_starts_with($listener, 'Laravel\\Octane\\Listeners\\') && class_exists($listener)) {
+                // directly instead of being resolved from the container per dispatch. That
+                // only pays off in a long-lived worker: elsewhere the provider would load
+                // every listener class on each request, so they stay lazy class names.
+                if ($this->runningUnderOctane() && is_string($listener) && str_starts_with($listener, 'Laravel\\Octane\\Listeners\\') && class_exists($listener)) {
                     $listener = [$this->app->make($listener), 'handle'];
                 }
 
