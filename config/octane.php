@@ -136,6 +136,21 @@ return [
     |
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Refresh Route Containers
+    |--------------------------------------------------------------------------
+    |
+    | By default every registered route is given the new application instance
+    | on each request. Dispatching a request already does this for the matched
+    | route, so applications with very many routes can set this to false to
+    | skip the loop. Leave it true if your code runs routes it fetched from
+    | the route collection itself.
+    |
+    */
+
+    'refresh_route_containers' => true,
+
     'warm' => [
         ...Octane::defaultServicesToWarm(),
     ],
