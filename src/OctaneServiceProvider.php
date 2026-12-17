@@ -116,6 +116,12 @@ class OctaneServiceProvider extends ServiceProvider
 
         foreach ($this->app['config']->get('octane.listeners', []) as $event => $listeners) {
             foreach (array_filter(array_unique($listeners)) as $listener) {
+                // Octane's own listeners hold no state, so one instance can be called
+                // directly instead of being resolved from the container per dispatch.
+                if (is_string($listener) && str_starts_with($listener, 'Laravel\\Octane\\Listeners\\') && class_exists($listener)) {
+                    $listener = [$this->app->make($listener), 'handle'];
+                }
+
                 $dispatcher->listen($event, $listener);
             }
         }
