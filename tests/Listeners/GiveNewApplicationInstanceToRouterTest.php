@@ -118,4 +118,26 @@ class GiveNewApplicationInstanceToRouterTest extends TestCase
         $this->assertEquals($client->responses[0]->getData()[0], $client->responses[0]->getData()[1]);
         $this->assertEquals($client->responses[1]->getData()[0], $client->responses[1]->getData()[1]);
     }
+
+    public function test_routes_keep_old_container_when_refresh_is_disabled_but_dispatch_still_works()
+    {
+        [$app, $worker, $client] = $this->createOctaneContext([
+            Request::create('/first', 'GET'),
+            Request::create('/second', 'GET'),
+        ]);
+
+        $app['config']->set('octane.refresh_route_containers', false);
+
+        $app['router']->middleware('web')->get('/first', fn () => [spl_object_id(app()), spl_object_id(invade(app('router')->current())->container)]);
+        $app['router']->middleware('web')->get('/second', function () {
+            $route = collect(app('router')->getRoutes()->getRoutes())->firstWhere(fn (Route $route) => $route->uri() === 'first');
+
+            return [spl_object_id(app()), spl_object_id(invade($route)->container)];
+        });
+
+        $worker->run();
+
+        $this->assertSame($client->responses[0]->getData()[0], $client->responses[0]->getData()[1]);
+        $this->assertNotSame($client->responses[1]->getData()[0], $client->responses[1]->getData()[1]);
+    }
 }

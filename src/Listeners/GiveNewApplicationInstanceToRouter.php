@@ -20,6 +20,13 @@ class GiveNewApplicationInstanceToRouter
 
         $event->sandbox->make('router')->setContainer($event->sandbox);
 
+        // The router gives the matched route the current container when it
+        // dispatches, so refreshing every route is only needed when routes
+        // are read from the collection and used directly.
+        if ($event->sandbox['config']->get('octane.refresh_route_containers', true) === false) {
+            return;
+        }
+
         if (! $event->sandbox->resolved('routes')) {
             return;
         }
